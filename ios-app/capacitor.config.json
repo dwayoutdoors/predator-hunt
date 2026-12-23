@@ -1,0 +1,7 @@
+{
+  "appId": "com.dwayoutdoors.predatorhunt",
+  "appName": "Predator Hunt",
+  "webDir": "www",
+  "backgroundColor": "#0d130b",
+  "ios": { "contentInset": "never", "scrollEnabled": false }
+}

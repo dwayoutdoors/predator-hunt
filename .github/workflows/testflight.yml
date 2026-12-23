@@ -1,0 +1,31 @@
+name: Send to TestFlight
+# Run by hand. Needs four repository secrets: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Prepare the game files
+        working-directory: ios-app
+        run: npm ci && npm run sync
+      - name: Build, sign and upload
+        working-directory: ios-app/ios/App
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for v in TEAM KEY_ID ISSUER KEY; do [ -n "${!v}" ] || { echo "::error::Missing secret for $v"; exit 1; }; done
+          P8="$RUNNER_TEMP/key.p8"; trap 'rm -f "$P8"' EXIT
+          (umask 077; printf '%s\n' "$KEY" > "$P8")
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -quiet archive
+          plutil -replace teamID -string "$TEAM" ../../ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist ../../ExportOptions.plist -exportPath build/out -allowProvisioningUpdates -authenticationKeyPath "$P8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"

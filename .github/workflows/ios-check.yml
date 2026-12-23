@@ -1,0 +1,39 @@
+name: iPhone app check
+# Builds the app and opens it on a simulated iPhone. Needs no Apple account.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ios-app/**', '.github/workflows/ios-check.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Prepare the game files
+        working-directory: ios-app
+        run: npm ci && npm run sync
+      - name: Build
+        working-directory: ios-app/ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Open it on a simulated iPhone
+        working-directory: ios-app/ios/App
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][0])")
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Release-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.dwayoutdoors.predatorhunt
+          sleep 20
+          xcrun simctl io "$ID" screenshot screen.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.dwayoutdoors.predatorhunt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-screenshot
+          path: ios-app/ios/App/screen.png
