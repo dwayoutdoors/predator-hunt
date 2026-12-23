@@ -166,7 +166,7 @@ function mark(y){const u=$('map').querySelector('u');u.hidden=false;u.style.left
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-(last||now))/1000);last=now;if(document.hidden)return;const home=document.body.className=='home';
  if(home){if(!$('field').hidden){guideDraw(now/1000);return}tick(dt);cam.zoom=2;cam.yaw=still?0:Math.sin(now/16000)*.1;cam.pitch=.036+(view.H>view.W?view.H*.35/view.s/(BASE*2):0);cam.sx=cam.sy=cam.kick=cam.kx=0;render(2);return}
  if(!G.on)return;const paused=!$('paused').hidden;if(paused)return;
- keysAim(dt);tick(dt);bullets(dt);
+ keysAim(dt);edgePan(dt);tick(dt);bullets(dt);
  if(G.run){G.t-=dt;G.cool-=dt;if(G.reload&&(G.reload-=dt)<=0){G.reload=0;G.mag=MAG;fitHud()}if(G.call>0)G.call-=dt;if(G.t<=0){G.t=0;G.run=false;fitHud();setTimeout(()=>finish(false),900)}}
  if(G.mark>0&&(G.mark-=dt)<=0)$('map').querySelector('u').hidden=true;
  if(G.holding){G.breath-=dt/4.5;if(G.breath<=0){G.breath=0;G.holding=0;G.tired=1.6}}else{G.tired=Math.max(0,G.tired-dt);G.breath=Math.min(1,G.breath+dt/5)}
@@ -182,8 +182,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-(las
 /* ===== Controls ===== */
 const fingers=new Map;let pinch=0;const zoomTo=z=>{cam.want=clamp(z,1,5)};
 function aim(dx,dy,g=1){const k=g*1.15/(view.s*BASE*cam.zoom);cam.yaw=clamp(cam.yaw+dx*k,-.52,.52);cam.pitch=clamp(cam.pitch+dy*k,-.03,.085)}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();wake();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp});pinch=0;try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();wake();fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,t:e.timeStamp,dir:0,from:e.clientX,tip:e.clientX,ramp:0});pinch=0;try{cv.setPointerCapture(e.pointerId)}catch{}});
 cv.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f||!G.run||!$('paused').hidden)return;const dx=e.clientX-f.x,dy=e.clientY-f.y,v=Math.hypot(dx,dy)/Math.max(4,e.timeStamp-f.t);f.x=e.clientX;f.y=e.clientY;f.t=e.timeStamp;
+ /* remember which way this swipe is going; pulling back 10px or more turns it around */
+ if((f.x-f.tip)*(f.dir||f.x-f.tip)>0){f.dir=Math.sign(f.x-f.tip);f.tip=f.x}else if(Math.abs(f.x-f.tip)>10){f.from=f.tip;f.dir=-f.dir;f.tip=f.x;f.ramp=0}
  if(fingers.size==2){const[a,b]=[...fingers.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoomTo(cam.want*d/pinch);pinch=d}else aim(dx,dy,v>.9?1.9:v<.12?.7:1)});
 for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{fingers.delete(e.pointerId);pinch=0});
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(cam.want*Math.exp(-e.deltaY*.0015))},{passive:false});
@@ -193,9 +195,15 @@ const STEPS=[1,1.6,2.6,5],zstep=d=>{if(d>0)zoomTo(STEPS.find(z=>z>cam.want+.05)?
 const setPal=()=>{opt.pal=(opt.pal+1)%3;save('opt',opt);$('pal').firstElementChild.textContent=PAL[opt.pal].n};$('pal').firstElementChild.textContent=PAL[opt.pal].n;
 tap($('fire'),fire);tap($('hold'),steady);tap($('zi'),()=>zstep(1));tap($('zo'),()=>zstep(-1));tap($('pal'),setPal);for(const b of document.querySelectorAll('[data-call]'))tap(b,()=>call(b.dataset.call));
 const keys=new Set;addEventListener('keydown',e=>{if(!G.on)return;const k=e.key.toLowerCase();if(k.startsWith('arrow')||k==' ')e.preventDefault();if(e.repeat)return;keys.add(k);if(k==' ')fire();if(k=='shift')steady();if(k=='1')call('rabbit');if(k=='2')call('howl');if(k=='3')call('grunt');if(k=='+'||k=='=')zstep(1);if(k=='-')zstep(-1);if(k=='c')setPal();if(k=='p'||k=='escape')pause()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>keys.clear());
+/* Edge pan: a swipe that reaches the side of the scope keeps panning until the finger lifts or pulls back.
+   EDGE_ZONE = share of the scope width that counts as the side; EDGE_SPEED = scope widths per second, slowest to fastest. */
+const EDGE_ZONE=.17,EDGE_SPEED=[.35,1.1];
+function edgePan(dt){if(fingers.size!=1||!G.run)return;const f=[...fingers.values()][0],b=cv.getBoundingClientRect(),z=b.width*EDGE_ZONE,deep=f.dir<0?b.left+z-f.x:f.x-(b.right-z);
+ if(!f.dir||deep<=0||Math.abs(f.tip-f.from)<30){f.ramp=0;return}f.ramp=Math.min(1,f.ramp+dt/.35);
+ cam.yaw=clamp(cam.yaw+f.dir*lerp(...EDGE_SPEED,Math.min(1,deep/(z*.8)))*f.ramp*dt*view.w/(BASE*cam.zoom),-.52,.52)}
 function keysAim(dt){const v=330*dt;if(G.run)aim((keys.has('arrowright')-keys.has('arrowleft'))*v,(keys.has('arrowdown')-keys.has('arrowup'))*v)}
-const pause=()=>{if(G.run)$('paused').hidden=!$('paused').hidden};$('pause').onclick=pause;$('resume').onclick=()=>{wake();$('paused').hidden=true};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.run)$('paused').hidden=false;last=0});
+const pause=()=>{fingers.clear();if(G.run)$('paused').hidden=!$('paused').hidden};$('pause').onclick=pause;$('resume').onclick=()=>{wake();$('paused').hidden=true};
+document.addEventListener('visibilitychange',()=>{fingers.clear();if(document.hidden&&G.run)$('paused').hidden=false;last=0});
 const spk=()=>{$('mute').innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${opt.mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9q2 3 0 6M20 6q4 6 0 12"/>'}</svg>`};spk();$('mute').onclick=()=>{opt.mute=!opt.mute;save('opt',opt);spk()};
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('gesturestart',e=>e.preventDefault());
 
