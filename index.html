@@ -70,6 +70,11 @@ body.home #game{padding:0;display:block}body.home #scope{position:absolute;inset
 /* keep clear of the notch and home bar */
 body:not(.home) #game{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
 #home .bar{padding-bottom:max(16px,env(safe-area-inset-bottom))}.over{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.how{max-width:620px;gap:10px}.how section{display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border-radius:16px;padding:12px}
+.how h3{font-size:23px;line-height:1.1}.how p{font-size:18px;line-height:1.25}.how .pic{display:flex;gap:6px;justify-content:center;text-align:center;line-height:1.05}.how .pic svg{width:118px;display:block}
+.how .pic span{flex:1;min-height:50px;border-radius:12px;background:var(--key);display:grid;place-items:center;padding:4px;font-size:16px}.how .pic .z{font-size:30px}.how .pic .l{background:var(--lime);color:#101a00}.how .pic .f{background:var(--moon);color:#1a0d00;font:italic 800 26px/1 "Barlow Condensed","Arial Narrow",sans-serif;min-height:64px;border-radius:18px}
+.how .pts{display:block}.pts ul{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 22px;font-size:20px}.pts li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0}.pts .g b{color:#b4ee3c}.pts .n b{color:#ff9a6b}
+#home .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style></head><body class="home">
 <div id="game"><div id="scope"><canvas id="cv" aria-label="Thermal scope view"></canvas>
 <div id="hud"><div><small id="goal"></small><span id="score">0</span></div><div id="clock"><small>Time</small><span id="secs">90</span></div><div id="sbox"><small>Bad shots</small><span id="strikes"><i></i><i></i><i></i></span></div>
@@ -85,9 +90,18 @@ body:not(.home) #game{padding:max(10px,env(safe-area-inset-top)) max(10px,env(sa
 <div class="bar"><div class="menu"><h1>Predator Hunt</h1>
 <div class="seg" id="diffs"><button data-d="easy">Easy<small>Steady scope</small></button><button data-d="reg">Regular<small>Three bad shots</small></button><button data-d="hard">Hard<small>Spooky animals</small></button></div>
 <div class="seg" id="nights"></div><p id="brief"></p>
-<button class="go" id="play">Start hunting</button><button class="alt" id="know">Know your animals</button></div></div></div>
+<button class="go" id="play">Start hunting</button><div class="two"><button class="alt" id="how">How to play</button><button class="alt" id="know">Know your animals</button></div></div></div></div>
 
 <div class="screen over" id="field" hidden><div class="guide"><h2>Know your animals</h2><p>From far off, they're all just warm blobs. Zoom in, check the shape, and watch how it moves before you shoot.</p><div class="cards" id="cards"></div><button class="go" id="gotit">Got it</button></div></div>
+<div class="screen over" id="howto" hidden><div class="guide how"><h2>How to play</h2>
+<section><div class="pic"><svg viewBox="0 0 118 78" aria-hidden="true"><rect x="2" y="2" width="114" height="74" rx="14" fill="#3a3a3a" stroke="#46602a" stroke-width="3"/><path d="M59 12v54M22 39h74" stroke="#ff3b1f" stroke-width="2"/><path d="M84 56H24m9-9-10 9 10 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="88" cy="56" r="9" fill="#f08a1c" stroke="#000" stroke-width="2"/></svg></div><div><h3>Look around</h3><p>Drag on the scope. Hold your finger at the left or right side and it keeps panning.</p></div></section>
+<section><div class="pic"><span class="z">−</span><span class="z">+</span></div><div><h3>Zoom in and out</h3><p>Tap + to zoom in and − to zoom out, or pinch the scope with two fingers. Zoom in to see what an animal is before you shoot.</p></div></section>
+<section><div class="pic"><span class="l">Hold breath</span></div><div><h3>Steady your aim</h3><p>Tap it to stop the scope from swaying for a few seconds.</p></div></section>
+<section><div class="pic"><span class="f">Fire</span></div><div><h3>Take the shot</h3><p>You get five rounds, then it reloads. Aim ahead of running animals.</p></div></section>
+<section><div class="pic"><span>Rabbit distress</span><span>Coyote howl</span></div><div><h3>Call them in</h3><p>Rabbit distress brings coyotes and bobcats, but raccoons and opossums may come too. Coyote howl brings coyotes. Hog grunt brings hogs.</p></div></section>
+<section><div class="pic"><span>White hot</span></div><div><h3>Change the view</h3><p>Switch between white hot, black hot and color.</p></div></section>
+<section class="pts"><h3>Points</h3><ul id="ptl"></ul><p>A vitals hit adds 50 and a running shot adds 25. Reach the score you need in 90 seconds to open the next night. On Regular and Hard, three bad shots end the hunt.</p></section>
+<button class="go" id="howok">Got it</button></div></div>
 <div class="screen over" id="paused" hidden><div class="card"><img class="art" src="img/hunter.webp" alt=""><h2>Paused</h2><button class="go" id="resume">Keep hunting</button><button class="alt" id="quit">Main menu</button></div></div>
 <div class="screen over" id="done" hidden><div class="card"><img class="art" src="img/hunter.webp" alt="The D-Way Outdoors hunter"><h2 id="dt"></h2><div class="big score" id="ds"></div><p id="dm"></p><div id="tally"></div><button class="go" id="next"></button><button class="alt" id="menu">Main menu</button></div></div>
 <script src="animals.js"></script><script src="game.js"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
