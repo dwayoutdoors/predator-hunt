@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>D-Way Outdoors Predator Hunt</title>
+<meta name="description" content="A night hunting game through a thermal scope, by D-Way Outdoors.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png"><link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#0d130b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Predator Hunt"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-style:italic;font-display:swap;src:url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0d130b;--panel:#18210f;--key:#2b3a1b;--line:#46602a;--lime:#8fc31f;--moon:#f08a1c;--ink:#f4f5ee;--dim:#c3ccb2}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:600 17px/1.35 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+h1,h2,h3,p{margin:0}h1,h2,.big{font-weight:800;font-style:italic;line-height:1}
+button{font:inherit;color:inherit;border:0;border-radius:12px;background:var(--key);cursor:pointer;touch-action:manipulation;padding:0 10px}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+#game{position:fixed;inset:0;display:grid;gap:10px;padding:10px;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+#scope{position:relative;border-radius:34px;overflow:hidden;background:#000;box-shadow:0 0 0 4px #000,0 0 0 6px var(--line)}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+#hud{position:absolute;inset:12px 14px auto;display:flex;gap:8px;pointer-events:none;align-items:flex-start}
+#hud>div{background:#000b;border-radius:10px;padding:4px 10px;font-weight:700;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+#hud small{display:block;font-size:14px;font-weight:600;color:var(--dim)}#hud .low{background:#a8330c}
+#hud button{pointer-events:auto;width:46px;height:46px;background:#000b;padding:11px}#hud button:first-of-type{margin-left:auto}#hud svg{width:24px;height:24px;display:block}
+#strikes{display:flex;gap:5px;padding-top:5px}#strikes i{width:15px;height:15px;border-radius:50%;border:2px solid #fff8}#strikes i.x{background:#ff5a1f;border-color:#ff5a1f}
+#map{position:absolute;left:16px;right:16px;bottom:14px;height:20px;pointer-events:none}
+#map i{position:absolute;left:0;right:0;top:9px;height:2px;background:#fff6}#map b{position:absolute;top:4px;height:12px;border:2px solid #fff;border-radius:4px;background:#0006}
+#map u{position:absolute;top:1px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--moon);border:2px solid #000}
+#say{position:absolute;left:12px;right:12px;bottom:42px;display:flex;align-items:center;gap:10px;pointer-events:none;transition:opacity .2s;opacity:0}#say.on{opacity:1}
+#say img{width:58px;height:58px;border-radius:50%;border:3px solid var(--lime);flex:none}#say p{background:#000c;border-radius:12px;padding:8px 13px;font-size:19px;line-height:1.15}
+#say.bad img{border-color:#ff5a1f}
+#pad{display:grid;gap:8px;grid-template:58px 58px 58px/repeat(3,minmax(0,1fr)) 124px;grid-template-areas:"a b c f" "s s p f" "o i r f"}
+#pad button{touch-action:none;font-size:18px;line-height:1.05;position:relative;overflow:hidden}
+#pad button:active{filter:brightness(1.35)}
+#pad button>*{position:relative}
+#pad button::before{content:"";position:absolute;inset:0;background:var(--line);transform-origin:0 0;transform:scaleX(var(--f,0))}
+#fire{grid-area:f;background:var(--moon)!important;color:#1a0d00!important;font-size:30px!important;font-weight:800;font-style:italic;border-radius:26px!important;box-shadow:inset 0 -7px 0 #0003}
+#fire::before{display:none}#mag{display:flex;gap:4px;justify-content:center;margin-top:8px}#mag i{width:8px;height:22px;border-radius:4px 4px 1px 1px;background:#1a0d00}#mag i.e{opacity:.22}
+#hold{grid-area:s;background:var(--lime)!important;color:#101a00}#hold::before{background:#fff8!important}
+#zo,#zi{font-size:30px!important}#zx{grid-area:r;display:grid;place-items:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(orientation:landscape){#game{grid-template:minmax(0,1fr)/minmax(0,1fr) auto;padding:8px max(8px,env(safe-area-inset-right))  8px max(8px,env(safe-area-inset-left))}
+#pad{width:clamp(210px,30vw,290px);grid-template:repeat(4,minmax(38px,62px)) minmax(70px,150px)/repeat(6,minmax(0,1fr));align-content:end;grid-template-areas:"a a b b c c" "p p p r r r" "o o o i i i" "s s s s s s" "f f f f f f"}
+#mag i{height:16px}#mag{margin-top:4px}}
+/* title */
+body.home #game{padding:0;display:block}body.home #scope{position:absolute;inset:0;border-radius:0;box-shadow:none}body.home #pad,body.home #hud,body.home #map,body.home #say{display:none}
+.screen{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column}
+#home{justify-content:flex-end;align-items:center}
+#home .top{flex:1 1 0;min-height:230px;display:flex;align-items:flex-end;justify-content:center;padding-top:8px;width:100%}
+#home .top img{height:100%;max-height:470px;max-width:94vw;object-fit:contain;object-position:50% 100%;margin-bottom:-14px;position:absolute;position:relative}
+#home .bar{width:100%;background:var(--bg);border-top:4px solid var(--lime);padding:10px max(16px,5vw) 16px;display:grid;justify-items:center}
+.menu{width:100%;max-width:620px;display:grid;gap:10px}
+#home h1{font-size:clamp(46px,14vw,78px);text-align:center;color:#fff;text-shadow:0 3px 0 #6b7170,0 6px 0 #000}
+.seg{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}.seg button{min-height:48px;border:3px solid transparent;line-height:1.1}
+.seg button small{display:block;font-size:14px;color:var(--dim)}.seg button[aria-pressed=true]{border-color:var(--lime);background:#3c5321}
+#nights{grid-template-columns:repeat(5,minmax(0,1fr))}#nights button{min-height:54px;padding:0 2px;font-size:20px}
+.go{min-height:62px;background:var(--moon);color:#1a0d00;font-size:30px;font-weight:800;font-style:italic;box-shadow:0 5px 0 #8b4708;border-radius:16px}.go:active{transform:translateY(3px);box-shadow:0 2px 0 #8b4708}
+.alt{min-height:48px;font-size:19px}#brief{text-align:center;min-height:2.7em}
+.over{background:#0d130be8;padding:14px}
+.card{margin:auto;width:min(460px,100%);display:grid;gap:10px;text-align:center;background:var(--panel);border:3px solid var(--line);border-radius:24px;padding:16px}
+.card .art{width:100%;display:block;border-bottom:4px solid var(--lime)}.card h2{font-size:36px}.score{font-size:68px;color:var(--moon)}
+#tally{display:grid;gap:4px;text-align:left}#tally div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:3px 2px;font-size:19px}#tally .bad{color:#ff9a6b}
+.guide{max-width:960px;margin:0 auto;width:100%;display:grid;gap:14px}.guide h2{font-size:38px}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.cards article{background:var(--panel);border-radius:16px;overflow:hidden}.cards canvas{width:100%;display:block;aspect-ratio:27/15;background:#333}.cards div{padding:9px 14px 13px}
+.cards h3{display:flex;justify-content:space-between;font-size:25px;line-height:1.2}.cards h3 span{color:var(--lime)}.cards .no h3 span{color:#ff8a55}.cards p{font-size:17px}
+@media(orientation:landscape) and (max-height:620px){#home{flex-direction:row;align-items:stretch}#home .top{flex:0 0 46%;height:100%;padding:8px;align-items:center}#home .top img{margin:0;max-width:100%}#home .bar{border-top:0;border-left:4px solid var(--lime);padding:10px 16px;align-items:center}
+#home h1{font-size:clamp(34px,6vw,58px)}.menu{gap:7px}#home .seg button{min-height:42px}.go{min-height:48px;font-size:25px}#home .alt{min-height:42px}#done .card{width:min(720px,100%);grid-template-columns:1fr 1fr;align-items:center}#done .card{padding:10px 16px;gap:6px}#done .art{grid-row:1/4;max-height:150px;object-fit:contain;object-position:50% 100%}#tally{gap:0}#tally div{font-size:17px;padding:1px 2px}#tally{grid-column:1/3}.score{font-size:50px}}
+/* keep clear of the notch and home bar */
+body:not(.home) #game{padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#home .bar{padding-bottom:max(16px,env(safe-area-inset-bottom))}.over{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+</style></head><body class="home">
+<div id="game"><div id="scope"><canvas id="cv" aria-label="Thermal scope view"></canvas>
+<div id="hud"><div><small id="goal"></small><span id="score">0</span></div><div id="clock"><small>Time</small><span id="secs">90</span></div><div id="sbox"><small>Bad shots</small><span id="strikes"><i></i><i></i><i></i></span></div>
+<button id="mute" aria-label="Sound on or off"></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button></div>
+<div id="say" role="status"><img src="img/face.webp" alt=""><p></p></div>
+<div id="map"><i></i><b></b><u hidden></u></div></div>
+<div id="pad"><button data-call="rabbit" style="grid-area:a"><span>Rabbit distress</span></button><button data-call="howl" style="grid-area:b"><span>Coyote howl</span></button><button data-call="grunt" style="grid-area:c"><span>Hog grunt</span></button>
+<button id="hold"><span>Hold breath</span></button><button id="pal" style="grid-area:p"><span>White hot</span></button>
+<button id="zo" style="grid-area:o" aria-label="Zoom out"><span>−</span></button><button id="zi" style="grid-area:i" aria-label="Zoom in"><span>+</span></button><div id="zx">2.5x</div>
+<button id="fire"><span>Fire</span><div id="mag"></div></button></div></div>
+
+<div class="screen" id="home"><div class="top"><img src="img/logo.webp" alt="D-Way Outdoors: smiling hunter in a backwards cap with a thermal scoped rifle under an orange moon"></div>
+<div class="bar"><div class="menu"><h1>Predator Hunt</h1>
+<div class="seg" id="diffs"><button data-d="easy">Easy<small>Steady scope</small></button><button data-d="reg">Regular<small>Three bad shots</small></button><button data-d="hard">Hard<small>Spooky animals</small></button></div>
+<div class="seg" id="nights"></div><p id="brief"></p>
+<button class="go" id="play">Start hunting</button><button class="alt" id="know">Know your animals</button></div></div></div>
+
+<div class="screen over" id="field" hidden><div class="guide"><h2>Know your animals</h2><p>From far off, they're all just warm blobs. Zoom in, check the shape, and watch how it moves before you shoot.</p><div class="cards" id="cards"></div><button class="go" id="gotit">Got it</button></div></div>
+<div class="screen over" id="paused" hidden><div class="card"><img class="art" src="img/hunter.webp" alt=""><h2>Paused</h2><button class="go" id="resume">Keep hunting</button><button class="alt" id="quit">Main menu</button></div></div>
+<div class="screen over" id="done" hidden><div class="card"><img class="art" src="img/hunter.webp" alt="The D-Way Outdoors hunter"><h2 id="dt"></h2><div class="big score" id="ds"></div><p id="dm"></p><div id="tally"></div><button class="go" id="next"></button><button class="alt" id="menu">Main menu</button></div></div>
+<script src="animals.js"></script><script src="game.js"></script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>

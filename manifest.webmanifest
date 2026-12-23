@@ -1,0 +1,36 @@
+{
+ "id": "./",
+ "name": "D-Way Outdoors Predator Hunt",
+ "short_name": "Predator Hunt",
+ "description": "Night predator hunting through a thermal scope.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "background_color": "#0d130b",
+ "theme_color": "#0d130b",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "img/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
