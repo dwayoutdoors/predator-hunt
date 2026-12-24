@@ -9,7 +9,12 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26
+    # GitHub sometimes runs out of one kind of Mac, so try several
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-26, macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +26,7 @@ jobs:
       - name: Build
         working-directory: ios-app/ios/App
         run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -version
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet build
       - name: Open it on a simulated iPhone
@@ -35,5 +41,5 @@ jobs:
           xcrun simctl spawn "$ID" launchctl list | grep com.dwayoutdoors.predatorhunt
       - uses: actions/upload-artifact@v4
         with:
-          name: iphone-screenshot
+          name: iphone-screenshot-${{ matrix.mac }}
           path: ios-app/ios/App/screen.png
