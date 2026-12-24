@@ -9,13 +9,9 @@ permissions:
   contents: read
 jobs:
   build:
-    # GitHub sometimes runs out of one kind of Mac, so try several
-    strategy:
-      fail-fast: false
-      matrix:
-        mac: [macos-26, macos-26-intel, macos-15-intel]
-    runs-on: ${{ matrix.mac }}
-    timeout-minutes: 30
+    # The Intel Macs are slower but have been easier to get than macos-26
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,8 +34,10 @@ jobs:
           xcrun simctl launch "$ID" com.dwayoutdoors.predatorhunt
           sleep 20
           xcrun simctl io "$ID" screenshot screen.png
+          sips -Z 700 -s format jpeg -s formatOptions 60 screen.png --out small.jpg >/dev/null
+          echo "SHOT-START"; base64 -i small.jpg | fold -w 200; echo "SHOT-END"
           xcrun simctl spawn "$ID" launchctl list | grep com.dwayoutdoors.predatorhunt
       - uses: actions/upload-artifact@v4
         with:
-          name: iphone-screenshot-${{ matrix.mac }}
+          name: iphone-screenshot
           path: ios-app/ios/App/screen.png

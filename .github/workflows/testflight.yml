@@ -6,8 +6,8 @@ permissions:
   contents: read
 jobs:
   upload:
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: macos-26-intel
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +26,7 @@ jobs:
           for v in TEAM KEY_ID ISSUER KEY; do [ -n "${!v}" ] || { echo "::error::Missing secret for $v"; exit 1; }; done
           P8="$RUNNER_TEMP/key.p8"; trap 'rm -f "$P8"' EXIT
           (umask 077; printf '%s\n' "$KEY" > "$P8")
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -quiet archive
           plutil -replace teamID -string "$TEAM" ../../ExportOptions.plist
           xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist ../../ExportOptions.plist -exportPath build/out -allowProvisioningUpdates -authenticationKeyPath "$P8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
